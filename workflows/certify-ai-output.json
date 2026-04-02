@@ -1,0 +1,109 @@
+{
+  "name": "Certify Workflow Output with NexArt",
+  "nodes": [
+    {
+      "id": "00000000-0000-0000-0000-000000000001",
+      "name": "Start",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [240, 300],
+      "parameters": {}
+    },
+    {
+      "id": "00000000-0000-0000-0000-000000000002",
+      "name": "Set Workflow Output",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3,
+      "position": [460, 300],
+      "parameters": {
+        "mode": "manual",
+        "duplicateItem": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "f1",
+              "name": "provider",
+              "value": "openai",
+              "type": "string"
+            },
+            {
+              "id": "f2",
+              "name": "model",
+              "value": "gpt-4o-mini",
+              "type": "string"
+            },
+            {
+              "id": "f3",
+              "name": "input",
+              "value": "Should this expense report for $1,200 be approved?",
+              "type": "string"
+            },
+            {
+              "id": "f4",
+              "name": "output",
+              "value": "APPROVED — within quarterly budget, all receipts attached.",
+              "type": "string"
+            },
+            {
+              "id": "f5",
+              "name": "workflowId",
+              "value": "expense-approval-v1",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "00000000-0000-0000-0000-000000000003",
+      "name": "Certify with NexArt",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [680, 300],
+      "parameters": {
+        "method": "POST",
+        "url": "http://localhost:3001/certify",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { provider: $json.provider, model: $json.model, input: $json.input, output: $json.output, workflowId: $json.workflowId } }}",
+        "options": {}
+      }
+    },
+    {
+      "id": "00000000-0000-0000-0000-000000000004",
+      "name": "Verify the CER",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [900, 300],
+      "parameters": {
+        "method": "POST",
+        "url": "http://localhost:3001/verify",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ $json.bundle }}",
+        "options": {}
+      }
+    }
+  ],
+  "connections": {
+    "Start": {
+      "main": [
+        [{ "node": "Set Workflow Output", "type": "main", "index": 0 }]
+      ]
+    },
+    "Set Workflow Output": {
+      "main": [
+        [{ "node": "Certify with NexArt", "type": "main", "index": 0 }]
+      ]
+    },
+    "Certify with NexArt": {
+      "main": [
+        [{ "node": "Verify the CER", "type": "main", "index": 0 }]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  }
+}
